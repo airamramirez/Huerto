@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi Huerto</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Huerto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e221b" media="(prefers-color-scheme: dark)">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f5f0; --card: #ffffff; --ink: #1d2318; --ink-2: #5d6656; --line: #e2e2d8;
+  --accent: #3f7d20; --accent-ink: #ffffff; --accent-soft: #e6f0dc;
+  --ok: #2e7d32; --warn: #b26a00; --bad: #c62828; --info: #1f6fb2;
+  --ok-bg: #e8f3e8; --warn-bg: #fdf1dc; --bad-bg: #fbe5e5; --info-bg: #e3eef8;
+  --series-1: #257de0; --series-2: #f47230; --grid: #e6e6e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #151813; --card: #1e221b; --ink: #eceee8; --ink-2: #a3ab9b; --line: #33392f;
+    --accent: #79b94f; --accent-ink: #10140d; --accent-soft: #26331d;
+    --ok: #7cc47f; --warn: #f0b04a; --bad: #ef7a7a; --info: #6fb0ea;
+    --ok-bg: #1f3320; --warn-bg: #3a2c12; --bad-bg: #3d1d1d; --info-bg: #17293b;
+    --series-1: #338ced; --series-2: #e76624; --grid: #2f2f2f;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151813; --card: #1e221b; --ink: #eceee8; --ink-2: #a3ab9b; --line: #33392f;
+  --accent: #79b94f; --accent-ink: #10140d; --accent-soft: #26331d;
+  --ok: #7cc47f; --warn: #f0b04a; --bad: #ef7a7a; --info: #6fb0ea;
+  --ok-bg: #1f3320; --warn-bg: #3a2c12; --bad-bg: #3d1d1d; --info-bg: #17293b;
+  --series-1: #338ced; --series-2: #e76624; --grid: #2f2f2f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top); }
+.top { max-width: 1100px; margin: 0 auto; padding: 12px 16px 0; display: flex; align-items: baseline; gap: 12px; }
+.top h1 { margin: 0; font-size: 20px; }
+.top .fecha { color: var(--ink-2); font-size: 13px; }
+.sync { margin-left: auto; background: none; border: 0; font: inherit; font-size: 12px; color: var(--ink-2); cursor: pointer; padding: 4px 0; white-space: nowrap; }
+.sync::before { content: "●"; margin-right: 4px; color: var(--ok); }
+.sync.off::before { color: var(--warn); }
+.sync.demo::before { color: var(--info); }
+@media (max-width: 480px) { .top .fecha { display: none; } }
+nav { max-width: 1100px; margin: 0 auto; padding: 0 8px; display: flex; overflow-x: auto; }
+nav button .ico { display: none; }
+nav button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 10px; color: var(--ink-2); font: inherit; cursor: pointer; white-space: nowrap; }
+nav button.on { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
+body { -webkit-tap-highlight-color: transparent; }
+/* Móvil: barra de pestañas abajo, como una app */
+@media (max-width: 700px) {
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card); border-top: 1px solid var(--line);
+        padding: 0 0 env(safe-area-inset-bottom); max-width: none; overflow: visible; }
+  nav button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px;
+               padding: 6px 0 4px; font-size: 10.5px; border-bottom: 0; border-top: 3px solid transparent; }
+  nav button.on { border-color: var(--accent); }
+  nav button .ico { display: block; font-size: 20px; line-height: 1.1; }
+  nav button .largo { display: none; }
+  .top { padding-bottom: 10px; }
+  main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 701px) { nav button .corto { display: none; } }
+h2 { font-size: 17px; margin: 20px 0 10px; }
+h2:first-child { margin-top: 0; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.muted { color: var(--ink-2); font-size: 13px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--ink); }
+.estado { border-radius: 8px; padding: 10px 12px; margin: 8px 0; font-weight: 500; }
+.estado.regar_hoy { background: var(--bad-bg); color: var(--bad); }
+.estado.regar_manana { background: var(--warn-bg); color: var(--warn); }
+.estado.ok { background: var(--ok-bg); color: var(--ok); }
+.estado.exceso { background: var(--info-bg); color: var(--info); }
+.estado.sin_cultivos { background: var(--accent-soft); color: var(--ink-2); }
+.aviso { font-size: 13px; color: var(--warn); margin: 4px 0; }
+.stats { display: flex; gap: 16px; margin: 8px 0; flex-wrap: wrap; }
+.stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--ink-2); }
+button.btn, a.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+button.sec { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+button.peq { padding: 4px 10px; font-size: 13px; }
+button.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+form.f { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+form.f label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+form.f .full { grid-column: 1 / -1; }
+input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; width: 100%; }
+textarea { min-height: 60px; }
+ul.tareas { list-style: none; padding: 0; margin: 0; }
+ul.tareas li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+ul.tareas li:last-child { border-bottom: 0; }
+ul.tareas input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+ul.tareas .hecha { text-decoration: line-through; color: var(--ink-2); }
+.vencida { color: var(--bad); font-weight: 600; }
+.barra { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.barra i { display: block; height: 100%; background: var(--accent); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink-2); font-weight: 500; font-size: 13px; }
+th.num { text-align: right; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td:first-child { white-space: nowrap; }
+.tabla-scroll { overflow-x: auto; }
+/* Calendario */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .dow { font-size: 12px; color: var(--ink-2); text-align: center; padding: 4px 0; }
+.cal .dia { background: var(--card); border: 1px solid var(--line); border-radius: 6px; min-height: 92px; padding: 4px; font-size: 12px; overflow: hidden; }
+.cal .dia.fuera { opacity: .35; }
+.cal .dia.hoy { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cal .num { font-weight: 600; font-size: 12px; margin-bottom: 2px; }
+.ev { display: block; border-radius: 4px; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; border: 0; width: 100%; text-align: left; font: inherit; font-size: 11px; }
+.ev.tarea { background: var(--accent-soft); color: var(--ink); }
+.ev.cosecha { background: var(--warn-bg); color: var(--warn); }
+.ev.riego_previsto { background: var(--info-bg); color: var(--info); }
+.ev.riego_hecho { background: var(--info-bg); color: var(--info); opacity: .7; }
+.ev.hecha { text-decoration: line-through; opacity: .55; }
+.leyenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin: 8px 0; }
+.leyenda .ev { display: inline-block; width: auto; cursor: default; }
+@media (max-width: 640px) {
+  .cal .dia { min-height: 56px; }
+  .cal .ev { font-size: 0; height: 6px; padding: 0; }
+}
+/* Gráficas */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 200px; overflow: visible; }
+.chart .tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; }
+.chart text { fill: var(--ink-2); font-size: 11px; }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); max-width: min(560px, calc(100vw - 32px)); width: 100%; padding: 18px; }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 8px; font-size: 14px; display: none; z-index: 20; }
+dl.ficha { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 14px; margin: 0; }
+dl.ficha dt { color: var(--ink-2); }
+dl.ficha dd { margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>🌱 Mi Huerto</h1><span class="fecha" id="hoy"></span><button class="sync" id="sync" onclick="ir('ajustes')"></button></div>
+  <nav id="nav">
+    <button data-v="hoy" class="on"><span class="ico">☀️</span>Hoy</button>
+    <button data-v="plantaciones"><span class="ico">🌱</span><span class="largo">Plantaciones</span><span class="corto">Plantas</span></button>
+    <button data-v="calendario"><span class="ico">📅</span>Calendario</button>
+    <button data-v="sensor"><span class="ico">📈</span>Sensor</button>
+    <button data-v="bancales"><span class="ico">🪴</span>Bancales</button>
+    <button data-v="guia"><span class="ico">📖</span><span class="largo">Guía de cultivos</span><span class="corto">Guía</span></button>
+  </nav>
+</header>
+<div id="offline" class="estado regar_manana" hidden style="max-width:1068px;margin:12px auto 0;width:calc(100% - 32px)">
+  <span id="offlineTexto">Sin conexión con la hoja: estás viendo los datos guardados en el móvil.</span></div>
+<main id="vista"></main>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+
+<script src="js/cultivos.js"></script>
+<script src="js/riego.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/demo.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hoyISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const fmt = iso => iso ? new Date(iso.slice(0, 10) + "T12:00").toLocaleDateString("es-ES", {day: "numeric", month: "short", year: "numeric"}) : "";
+const fmtCorto = iso => new Date(iso.slice(0, 10) + "T12:00").toLocaleDateString("es-ES", {weekday: "short", day: "numeric", month: "short"});
+let CAT = null;  // catálogo de cultivos
+let calMes = hoyISO().slice(0, 7);
+
+// Los datos se resuelven en el propio móvil (js/datos.js) y se sincronizan con la hoja de Google
+async function api(url, opts = {}) {
+  try {
+    const r = await apiLocal(url, opts);
+    if (opts.method && opts.method !== "GET") Datos._envio?.finally(estadoSync);
+    return r;
+  } catch (e) { toast(e.message || "Error"); throw e; }
+}
+function estadoSync() {
+  const b = $("#sync"), n = Datos.pendientes.length;
+  b.hidden = !Datos.configurado();
+  b.classList.toggle("off", Datos.sinConexion);
+  b.classList.toggle("demo", !!Datos.config?.demo);
+  if (Datos.config?.demo) b.textContent = "Modo ejemplo";
+  else if (Datos.sinConexion) b.textContent = n ? `Sin conexión · ${n} cambio${n > 1 ? "s" : ""} sin enviar` : "Sin conexión";
+  else if (n) b.textContent = "Guardando…";
+  else b.textContent = Datos.ultimaSync ? "Sincronizado " + new Date(Datos.ultimaSync).toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"}) : "";
+  $("#offline").hidden = !Datos.sinConexion || !!Datos.config?.demo;
+  $("#offlineTexto").textContent = n
+    ? `Sin conexión con la hoja: ${n} cambio${n > 1 ? "s" : ""} guardado${n > 1 ? "s" : ""} en el móvil, se enviará${n > 1 ? "n" : ""} al volver la conexión.`
+    : "Sin conexión con la hoja: estás viendo los datos guardados en el móvil.";
+}
+async function sincronizar(silencioso = false) {
+  try {
+    const ok = await Datos.sincronizar();
+    if (!ok && !silencioso) toast("Sin conexión con la hoja");
+  } catch (e) { toast(e.message); }
+  estadoSync();
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2500);
+}
+const formData = f => Object.fromEntries(new FormData(f).entries());
+function abrirDialogo(html, onSubmit) {
+  const d = $("#dlg");
+  d.innerHTML = html;
+  d.querySelectorAll("[data-cerrar]").forEach(b => b.onclick = () => d.close());
+  const f = d.querySelector("form");
+  if (f && onSubmit) f.onsubmit = async e => { e.preventDefault(); await onSubmit(formData(f), f); d.close(); };
+  d.showModal();
+}
+
+// ------------------------------------------------------------ navegación
+const VISTAS = {hoy: vistaHoy, plantaciones: vistaPlantaciones, calendario: vistaCalendario,
+                sensor: vistaSensor, bancales: vistaBancales, guia: vistaGuia};
+let vistaActual = "hoy";
+$("#nav").onclick = e => {
+  const v = e.target.closest("button")?.dataset.v; if (!v) return;
+  ir(v);
+};
+function ir(v, ...args) {
+  if (v !== "ajustes" && !Datos.configurado()) { toast("Primero conecta tu hoja o prueba los datos de ejemplo"); v = "ajustes"; }
+  vistaActual = v;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  try { localStorage.setItem("huerto_vista", v); } catch (e) {}
+  VISTAS[v](...args);
+}
+const recargar = () => VISTAS[vistaActual]();
+
+// ------------------------------------------------------------ HOY
+async function vistaHoy() {
+  const r = await api("/api/resumen");
+  const v = $("#vista");
+  let html = `<h2>Riego por bancal</h2>`;
+  if (!r.bancales.length) {
+    html += `<div class="card">Aún no tienes bancales. <button class="link" onclick="ir('bancales')">Crea el primero</button> y asígnale el sensor de la ESP32.</div>`;
+  }
+  html += `<div class="grid">`;
+  for (const {bancal: b, recomendacion: rec} of r.bancales) {
+    const l = rec.lectura;
+    html += `<div class="card">
+      <div class="row"><h3>${esc(b.nombre)}</h3><span class="spacer"></span><span class="muted">${b.superficie_m2} m²</span></div>
+      <div class="estado ${rec.estado}">${esc(rec.mensaje)}</div>
+      ${rec.estado !== "sin_cultivos" ? `
+      <div class="stats">
+        <div class="stat"><b>${l && l.humedad != null ? Math.round(l.humedad) + "%" : "—"}</b><span>Humedad${l ? " · " + fmtCorto(l.fecha) : ""}</span></div>
+        <div class="stat"><b>${l && l.temperatura != null ? l.temperatura.toFixed(1) + "°" : "—"}</b><span>Temp. suelo</span></div>
+        <div class="stat"><b>${rec.litros_recomendados ?? "—"} L</b><span>Cuando riegues (${rec.litros_m2} L/m²)</span></div>
+      </div>
+      <div class="muted">Mínimo ${rec.necesidades.hum_min}% · óptimo ${rec.necesidades.hum_optima}% (manda: ${esc(rec.necesidades.cultivo_mandante)}) ·
+        pierde ~${rec.perdida_diaria} pts/día ${rec.perdida_medida ? "(medido)" : "(estimado)"}</div>
+      ${rec.avisos.map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join("")}
+      <div class="muted" style="margin-top:6px">Próximos riegos: ${rec.plan.slice(0, 5).map(p => fmtCorto(p.fecha)).join(", ") || "ninguno en 14 días"}</div>
+      <div class="row" style="margin-top:10px">
+        ${rec.regado_hoy ? `<span class="pill">✔ Regado hoy</span>` :
+          `<button class="btn peq" onclick="registrarRiego(${b.id}, ${rec.litros_recomendados || 0})">He regado</button>`}
+        <span class="muted">${rec.necesidades.cultivos.map(c => esc(c.nombre) + " (" + esc(c.nombre_fase.toLowerCase()) + ")").join(", ")}</span>
+      </div>` : ""}
+    </div>`;
+  }
+  html += `</div><h2>Tareas pendientes (próximos 7 días)</h2><div class="card">`;
+  html += r.tareas.length ? listaTareas(r.tareas) : `<span class="muted">Nada pendiente. 🌞</span>`;
+  html += `</div>`;
+  v.innerHTML = html;
+}
+
+function listaTareas(ts, conCultivo = true) {
+  return `<ul class="tareas">${ts.map(t => `<li>
+    <input type="checkbox" ${t.hecha ? "checked" : ""} onchange="marcarTarea(${t.id}, this.checked)" aria-label="Hecha">
+    <div style="flex:1">
+      <div class="${t.hecha ? "hecha" : ""}"><b>${esc(t.titulo)}</b>
+        ${conCultivo && t.nombre_cultivo ? ` · <button class="link" onclick="verPlantacion(${t.plantacion_id})">${esc(t.nombre_cultivo)}${t.variedad ? " " + esc(t.variedad) : ""}</button>` : ""}
+        ${t.bancal && conCultivo ? `<span class="muted"> · ${esc(t.bancal)}</span>` : ""}</div>
+      ${t.descripcion ? `<div class="muted">${esc(t.descripcion)}</div>` : ""}
+    </div>
+    <div class="muted ${t.vencida || (!t.hecha && t.fecha < hoyISO()) ? "vencida" : ""}" style="white-space:nowrap">${fmtCorto(t.fecha)}</div>
+  </li>`).join("")}</ul>`;
+}
+async function marcarTarea(id, hecha) {
+  await api(`/api/tareas/${id}`, {method: "PATCH", body: {hecha}});
+  toast(hecha ? "Tarea hecha ✔" : "Tarea pendiente");
+}
+function registrarRiego(bancal_id, litros) {
+  abrirDialogo(`<h3>Registrar riego</h3><form class="f">
+    <label>Fecha<input type="date" name="fecha" value="${hoyISO()}" required></label>
+    <label>Litros<input type="number" step="any" min="0" inputmode="decimal" name="litros" value="${litros || ""}"></label>
+    <label class="full">Notas<input name="notas" placeholder="Opcional"></label>
+    <div class="row full"><button class="btn">Guardar</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div>
+  </form>`, async data => {
+    await api("/api/riegos", {method: "POST", body: {...data, bancal_id}});
+    toast("Riego registrado 💧"); recargar();
+  });
+}
+
+// ------------------------------------------------------------ PLANTACIONES
+async function vistaPlantaciones() {
+  const [ps, bancales] = await Promise.all([api("/api/plantaciones"), api("/api/bancales")]);
+  const activas = ps.filter(p => p.estado === "activa"), otras = ps.filter(p => p.estado !== "activa");
+  const tarjeta = p => `<div class="card">
+    <div class="row"><h3>${esc(p.nombre_cultivo)}${p.variedad ? ` <span class="muted">${esc(p.variedad)}</span>` : ""}</h3>
+      <span class="spacer"></span><span class="pill">${esc(p.fase)}</span></div>
+    <div class="muted">${esc(p.metodo_nombre)} · ${fmt(p.fecha)} · ${p.bancal ? esc(p.bancal) : "sin bancal"}${p.cantidad ? " · " + p.cantidad + " uds" : ""}</div>
+    ${p.estado === "activa" ? `<div class="barra"><i style="width:${p.progreso}%"></i></div>
+    <div class="muted">Día ${p.dias} · cosecha estimada ${fmt(p.cosecha_estimada)}</div>` : `<div class="muted">Fin: ${fmt(p.fecha_fin)}</div>`}
+    <div style="margin-top:8px"><button class="btn sec peq" onclick="verPlantacion(${p.id})">Ver detalle y pasos</button></div>
+  </div>`;
+  $("#vista").innerHTML = `
+    <div class="row"><h2 style="margin:0">Plantaciones activas</h2><span class="spacer"></span>
+      <button class="btn" onclick="nuevaPlantacion()">+ Anotar plantación</button></div>
+    <div class="grid" style="margin-top:12px">${activas.map(tarjeta).join("") || `<div class="card muted">Todavía no has anotado nada. Pulsa «Anotar plantación».</div>`}</div>
+    ${otras.length ? `<h2>Historial</h2><div class="grid">${otras.map(tarjeta).join("")}</div>` : ""}`;
+  window._bancales = bancales;
+}
+
+async function nuevaPlantacion() {
+  const bancales = window._bancales || await api("/api/bancales");
+  const opts = Object.entries(CAT.cultivos).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre))
+    .map(([k, c]) => `<option value="${k}">${esc(c.nombre)}</option>`).join("");
+  abrirDialogo(`<h3>Anotar plantación</h3><form class="f">
+    <label>Cultivo<select name="cultivo" id="selCultivo" required>${opts}</select></label>
+    <label>Variedad<input name="variedad" placeholder="p. ej. Corazón de buey"></label>
+    <label>Cómo lo plantas<select name="metodo" id="selMetodo"></select></label>
+    <label>Fecha<input type="date" name="fecha" value="${hoyISO()}" required></label>
+    <label>Bancal<select name="bancal_id"><option value="">— Sin bancal / en semillero —</option>
+      ${bancales.map(b => `<option value="${b.id}">${esc(b.nombre)}</option>`).join("")}</select></label>
+    <label>Cantidad (plantas/golpes)<input type="number" name="cantidad" min="0"></label>
+    <label class="full">Origen de semilla / plantón<input name="origen" placeholder="Vivero, semilla propia, sobre…"></label>
+    <label class="full">Notas<textarea name="notas" placeholder="Marco, abonado de fondo, observaciones…"></textarea></label>
+    <div class="full muted" id="infoCultivo"></div>
+    <div class="full"><b>Pasos que se añadirán al calendario:</b><div id="prevPasos" class="muted"></div></div>
+    <div class="row full"><button class="btn">Guardar</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div>
+  </form>`, async data => {
+    const r = await api("/api/plantaciones", {method: "POST", body: data});
+    toast("Plantación anotada 🌱"); verPlantacion(r.id);
+  });
+  const sc = $("#selCultivo"), sm = $("#selMetodo");
+  const actualizar = async () => {
+    const c = CAT.cultivos[sc.value];
+    if (document.activeElement === sc || !sm.value || !c.metodos.includes(sm.value)) {
+      sm.innerHTML = c.metodos.map(m => `<option value="${m}">${esc(CAT.metodos[m])}</option>`).join("");
+    }
+    $("#infoCultivo").innerHTML = `<b>${esc(c.nombre)}</b>: ${esc(c.epoca)}. Marco: ${esc(c.marco)}. Profundidad: ${esc(c.profundidad)}.<br>${esc(c.consejos)}`;
+    const pasos = await api(`/api/cultivos/${sc.value}/pasos?metodo=${sm.value}`);
+    $("#prevPasos").innerHTML = pasos.map(p => `día ${p.dia}: ${esc(p.titulo)}`).join(" · ");
+  };
+  sc.onchange = actualizar; sm.onchange = actualizar; actualizar();
+}
+
+async function verPlantacion(id) {
+  const p = await api(`/api/plantaciones/${id}`);
+  vistaActual = "plantaciones";
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "plantaciones"));
+  const f = p.ficha;
+  const pendientes = p.tareas.filter(t => !t.hecha);
+  const siguiente = pendientes[0];
+  $("#vista").innerHTML = `
+    <button class="link" onclick="ir('plantaciones')">← Plantaciones</button>
+    <div class="row" style="margin:10px 0"><h2 style="margin:0">${esc(p.nombre_cultivo)} ${p.variedad ? `<span class="muted">${esc(p.variedad)}</span>` : ""}</h2>
+      <span class="pill">${esc(p.fase)}</span></div>
+    <div class="grid">
+      <div class="card">
+        <h3>Datos</h3>
+        <dl class="ficha">
+          <dt>Método</dt><dd>${esc(p.metodo_nombre)}</dd>
+          <dt>Fecha</dt><dd>${fmt(p.fecha)} (día ${p.dias})</dd>
+          <dt>Bancal</dt><dd>${esc(p.bancal || "—")}</dd>
+          <dt>Cantidad</dt><dd>${p.cantidad ?? "—"}</dd>
+          <dt>Origen</dt><dd>${esc(p.origen || "—")}</dd>
+          <dt>Cosecha est.</dt><dd>${fmt(p.cosecha_estimada)}</dd>
+          <dt>Notas</dt><dd>${esc(p.notas || "—")}</dd>
+        </dl>
+        ${p.estado === "activa" ? `<div class="barra" style="margin-top:10px"><i style="width:${p.progreso}%"></i></div>` : ""}
+        <div class="row" style="margin-top:10px">
+          <button class="btn sec peq" onclick="editarPlantacion(${p.id})">Editar</button>
+          ${p.estado === "activa" ? `
+            <button class="btn sec peq" onclick="cerrarPlantacion(${p.id}, 'cosechada')">Marcar cosechada</button>
+            <button class="btn sec peq" onclick="cerrarPlantacion(${p.id}, 'perdida')">Se perdió</button>` : ""}
+          <button class="btn sec peq" onclick="borrarPlantacion(${p.id})">Borrar</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Ficha del cultivo</h3>
+        <dl class="ficha">
+          <dt>Familia</dt><dd>${esc(f.familia)}</dd>
+          <dt>Época</dt><dd>${esc(f.epoca)}</dd>
+          <dt>Marco</dt><dd>${esc(f.marco)}</dd>
+          <dt>Profundidad</dt><dd>${esc(f.profundidad)}</dd>
+          <dt>Humedad</dt><dd>mín. ${f.hum_min}% · óptima ${f.hum_optima}%</dd>
+          <dt>Germina desde</dt><dd>${f.temp_germinacion} °C de suelo (${f.dias_germinacion} días aprox.)</dd>
+          <dt>Asociaciones</dt><dd>${esc(f.asociaciones)}</dd>
+        </dl>
+        <p class="muted">${esc(f.consejos)}</p>
+      </div>
+    </div>
+    <h2>Pasos a seguir ${siguiente ? `<span class="muted">· siguiente: ${esc(siguiente.titulo)} (${fmtCorto(siguiente.fecha)})</span>` : ""}</h2>
+    <div class="card">${listaTareas(p.tareas, false)}
+      <div style="margin-top:10px"><button class="btn sec peq" onclick="nuevaTarea(${p.id})">+ Añadir tarea propia</button></div></div>
+    <h2>Diario</h2>
+    <div class="card">
+      <form id="fDiario" class="row"><input type="date" name="fecha" value="${hoyISO()}" style="width:auto">
+        <input name="texto" placeholder="Qué has visto o hecho hoy…" style="flex:1;min-width:180px" required><button class="btn peq">Añadir</button></form>
+      <ul class="tareas" style="margin-top:8px">${p.diario.map(n => `<li><div class="muted" style="white-space:nowrap">${fmtCorto(n.fecha)}</div><div>${esc(n.texto)}</div></li>`).join("") || `<li class="muted">Sin anotaciones.</li>`}</ul>
+    </div>`;
+  $("#fDiario").onsubmit = async e => {
+    e.preventDefault();
+    await api(`/api/plantaciones/${id}/diario`, {method: "POST", body: formData(e.target)});
+    verPlantacion(id);
+  };
+}
+async function editarPlantacion(id) {
+  const [p, bancales] = await Promise.all([api(`/api/plantaciones/${id}`), api("/api/bancales")]);
+  abrirDialogo(`<h3>Editar ${esc(p.nombre_cultivo)}</h3><form class="f">
+    <label>Variedad<input name="variedad" value="${esc(p.variedad || "")}"></label>
+    <label>Bancal<select name="bancal_id"><option value="">— Sin bancal —</option>
+      ${bancales.map(b => `<option value="${b.id}" ${b.id === p.bancal_id ? "selected" : ""}>${esc(b.nombre)}</option>`).join("")}</select></label>
+    <label>Cantidad<input type="number" name="cantidad" value="${p.cantidad ?? ""}"></label>
+    <label>Origen<input name="origen" value="${esc(p.origen || "")}"></label>
+    <label class="full">Notas<textarea name="notas">${esc(p.notas || "")}</textarea></label>
+    <div class="row full"><button class="btn">Guardar</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div>
+  </form>`, async data => {
+    await api(`/api/plantaciones/${id}`, {method: "PUT", body: data});
+    verPlantacion(id);
+  });
+}
+async function cerrarPlantacion(id, estado) {
+  await api(`/api/plantaciones/${id}`, {method: "PUT", body: {estado}});
+  toast(estado === "cosechada" ? "¡A disfrutar la cosecha! 🧺" : "Anotado"); verPlantacion(id);
+}
+async function borrarPlantacion(id) {
+  if (!confirm("¿Borrar la plantación, sus tareas y su diario?")) return;
+  await api(`/api/plantaciones/${id}`, {method: "DELETE"}); ir("plantaciones");
+}
+function nuevaTarea(plantacion_id, fecha) {
+  abrirDialogo(`<h3>Nueva tarea</h3><form class="f">
+    <label class="full">Título<input name="titulo" required></label>
+    <label>Fecha<input type="date" name="fecha" value="${fecha || hoyISO()}" required></label>
+    <label>Tipo<select name="tipo">${["cuidado","riego","abonado","poda","tratamiento","siembra","cosecha","otro"].map(t => `<option>${t}</option>`).join("")}</select></label>
+    <label class="full">Descripción<textarea name="descripcion"></textarea></label>
+    <div class="row full"><button class="btn">Guardar</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div>
+  </form>`, async data => {
+    await api("/api/tareas", {method: "POST", body: {...data, plantacion_id}});
+    plantacion_id ? verPlantacion(plantacion_id) : recargar();
+  });
+}
+
+// ------------------------------------------------------------ CALENDARIO
+async function vistaCalendario() {
+  const r = await api(`/api/calendario?mes=${calMes}`);
+  const [y, m] = calMes.split("-").map(Number);
+  const primero = new Date(y, m - 1, 1), diasMes = new Date(y, m, 0).getDate();
+  const offset = (primero.getDay() + 6) % 7;  // lunes = 0
+  const porDia = {};
+  r.eventos.forEach((e, i) => { e._i = i; (porDia[e.fecha] ??= []).push(e); });
+  window._eventos = r.eventos;
+  const titulo = primero.toLocaleDateString("es-ES", {month: "long"}).replace(/^./, c => c.toUpperCase()) + " " + y;
+  let celdas = ["L","M","X","J","V","S","D"].map(d => `<div class="dow">${d}</div>`).join("");
+  for (let i = 0; i < offset; i++) celdas += `<div class="dia fuera"></div>`;
+  for (let d = 1; d <= diasMes; d++) {
+    const iso = `${calMes}-${String(d).padStart(2, "0")}`;
+    const evs = porDia[iso] || [];
+    celdas += `<div class="dia ${iso === hoyISO() ? "hoy" : ""}"><div class="num">${d}</div>
+      ${evs.map(e => `<button class="ev ${e.tipo} ${e.hecha && e.tipo !== "riego_hecho" ? "hecha" : ""}" title="${esc(e.titulo)}" onclick="verEvento(${e._i})">${esc(e.titulo)}</button>`).join("")}</div>`;
+  }
+  const lista = r.eventos.filter(e => e.fecha >= hoyISO() || calMes < hoyISO().slice(0, 7));
+  $("#vista").innerHTML = `
+    <div class="row"><button class="btn sec peq" onclick="cambiarMes(-1)">‹</button>
+      <h2 style="margin:0;min-width:160px;text-align:center">${titulo}</h2>
+      <button class="btn sec peq" onclick="cambiarMes(1)">›</button>
+      <button class="btn sec peq" onclick="calMes=hoyISO().slice(0,7);vistaCalendario()">Hoy</button>
+      <span class="spacer"></span><button class="btn peq" onclick="nuevaTarea(null)">+ Tarea</button></div>
+    <div class="leyenda"><span class="ev riego_previsto">Riego previsto</span><span class="ev riego_hecho">Riego hecho</span>
+      <span class="ev tarea">Tarea de cultivo</span><span class="ev cosecha">Cosecha</span></div>
+    <div class="cal">${celdas}</div>
+    <h2>Agenda</h2>
+    <div class="card"><ul class="tareas">${lista.map(e => `<li>
+      <div class="muted" style="min-width:90px">${fmtCorto(e.fecha)}</div>
+      <div style="flex:1"><span class="ev ${e.tipo}" style="display:inline;width:auto">${{riego_previsto:"Riego",riego_hecho:"Regado",tarea:"Tarea",cosecha:"Cosecha"}[e.tipo]}</span>
+        <span class="${e.hecha && e.tipo !== "riego_hecho" ? "hecha" : ""}">${esc(e.titulo)}</span>
+        ${e.detalle ? `<div class="muted">${esc(e.detalle)}</div>` : ""}</div>
+      ${e.id && (e.tipo === "tarea" || e.tipo === "cosecha") ? `<input type="checkbox" ${e.hecha ? "checked" : ""} onchange="marcarTarea(${e.id}, this.checked).then(vistaCalendario)" aria-label="Hecha">` : ""}
+    </li>`).join("") || `<li class="muted">Sin eventos.</li>`}</ul></div>`;
+}
+function cambiarMes(delta) {
+  const [y, m] = calMes.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  calMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  vistaCalendario();
+}
+function verEvento(i) {
+  const e = window._eventos[i];
+  const esTarea = e.tipo === "tarea" || e.tipo === "cosecha";
+  abrirDialogo(`<h3>${esc(e.titulo)}</h3>
+    <p class="muted">${fmt(e.fecha)}${e.bancal ? " · " + esc(e.bancal) : ""}</p>
+    ${e.detalle ? `<p>${esc(e.detalle)}</p>` : ""}
+    <div class="row">
+      ${esTarea ? `<button class="btn" id="bHecha">${e.hecha ? "Marcar pendiente" : "Marcar hecha"}</button>` : ""}
+      ${esTarea ? `<label class="row muted">Mover a <input type="date" id="nuevaFecha" value="${e.fecha}" style="width:auto"></label>` : ""}
+      ${e.tipo === "riego_previsto" && e.fecha === hoyISO() ? `<button class="btn" id="bRegar">He regado</button>` : ""}
+      ${e.plantacion_id ? `<button class="btn sec" id="bVer">Ver plantación</button>` : ""}
+      ${e.tipo === "riego_hecho" ? `<button class="btn sec" id="bBorrarRiego">Borrar registro</button>` : ""}
+      <button class="btn sec" data-cerrar>Cerrar</button>
+    </div>`);
+  const d = $("#dlg");
+  $("#bHecha", d)?.addEventListener("click", async () => { await marcarTarea(e.id, !e.hecha); d.close(); vistaCalendario(); });
+  $("#nuevaFecha", d)?.addEventListener("change", async ev => {
+    await api(`/api/tareas/${e.id}`, {method: "PATCH", body: {fecha: ev.target.value}}); d.close(); vistaCalendario(); });
+  $("#bRegar", d)?.addEventListener("click", () => { d.close(); registrarRiego(e.bancal_id); });
+  $("#bVer", d)?.addEventListener("click", () => { d.close(); verPlantacion(e.plantacion_id); });
+  $("#bBorrarRiego", d)?.addEventListener("click", async () => { await api(`/api/riegos/${e.id}`, {method: "DELETE"}); d.close(); vistaCalendario(); });
+}
+
+// ------------------------------------------------------------ SENSOR
+async function vistaSensor() {
+  const [sensores, bancales] = await Promise.all([api("/api/sensores"), api("/api/bancales")]);
+  const sel = window._sensorSel || sensores[0]?.sensor_id || "";
+  const dias = window._sensorDias || 30;
+  const lecturas = sel ? await api(`/api/lecturas?sensor_id=${encodeURIComponent(sel)}&dias=${dias}`) : [];
+  const ult = lecturas[lecturas.length - 1];
+  $("#vista").innerHTML = `
+    <div class="row"><h2 style="margin:0">Lecturas del sensor</h2><span class="spacer"></span>
+      <select id="selSensor" style="width:auto">${sensores.map(s => `<option ${s.sensor_id === sel ? "selected" : ""}>${esc(s.sensor_id)}</option>`).join("") || "<option>sin datos</option>"}</select>
+      <select id="selDias" style="width:auto">${[7, 30, 90, 365].map(d => `<option value="${d}" ${d === dias ? "selected" : ""}>${d} días</option>`).join("")}</select>
+      <button class="btn sec peq" onclick="lecturaManual()">+ Lectura manual</button></div>
+    ${!sensores.length ? `<div class="card" style="margin-top:12px">Aún no hay lecturas. Cuando la ESP32 envíe datos aparecerán aquí.
+       Mientras, puedes meter una lectura manual.</div>` : `
+    <div class="stats card" style="margin-top:12px">
+      <div class="stat"><b>${ult?.humedad != null ? Math.round(ult.humedad) + "%" : "—"}</b><span>Humedad (última)</span></div>
+      <div class="stat"><b>${ult?.temperatura != null ? ult.temperatura.toFixed(1) + " °C" : "—"}</b><span>Temp. suelo (última)</span></div>
+      <div class="stat"><b>${ult ? fmtCorto(ult.fecha_hora) : "—"}</b><span>Última lectura</span></div>
+      ${ult?.bateria != null ? `<div class="stat"><b>${ult.bateria.toFixed(2)} V</b><span>Batería</span></div>` : ""}
+      <div class="stat"><b>${esc(bancales.filter(b => b.sensor_id === sel).map(b => b.nombre).join(", ") || "—")}</b><span>Bancales con este sensor</span></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="card"><h3>Humedad del suelo (%)</h3><div class="chart" id="chHum"></div></div>
+      <div class="card"><h3>Temperatura del suelo (°C)</h3><div class="chart" id="chTemp"></div></div>
+    </div>
+    <h2>Tabla de lecturas</h2>
+    <div class="card tabla-scroll"><table><thead><tr><th>Fecha</th><th class="num">Humedad %</th><th class="num">Temp. °C</th><th class="num">Batería V</th><th class="num">Raw</th></tr></thead>
+      <tbody>${lecturas.slice().reverse().map(l => `<tr><td>${esc(l.fecha_hora.replace("T", " ").slice(0, 16))}</td>
+        <td class="num">${l.humedad ?? "—"}</td><td class="num">${l.temperatura ?? "—"}</td><td class="num">${l.bateria ?? "—"}</td><td class="num">${l.humedad_raw ?? "—"}</td></tr>`).join("")}</tbody></table></div>`}`;
+  $("#selSensor").onchange = e => { window._sensorSel = e.target.value; vistaSensor(); };
+  $("#selDias").onchange = e => { window._sensorDias = Number(e.target.value); vistaSensor(); };
+  if (lecturas.length) {
+    grafica($("#chHum"), lecturas.filter(l => l.humedad != null).map(l => [l.fecha_hora, l.humedad]), "var(--series-1)", "%", [0, 100]);
+    grafica($("#chTemp"), lecturas.filter(l => l.temperatura != null).map(l => [l.fecha_hora, l.temperatura]), "var(--series-2)", " °C");
+  }
+}
+function lecturaManual() {
+  abrirDialogo(`<h3>Lectura manual</h3><form class="f">
+    <label>Sensor / zona<input name="sensor_id" value="${esc(window._sensorSel || "huerto1")}" required></label>
+    <label>Fecha y hora<input type="datetime-local" name="fecha_hora" value="${hoyISO()}T09:00"></label>
+    <label>Humedad %<input type="number" step="0.1" name="humedad"></label>
+    <label>Temperatura °C<input type="number" step="0.1" name="temperatura"></label>
+    <div class="row full"><button class="btn">Guardar</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div>
+  </form>`, async data => {
+    if (data.humedad === "") delete data.humedad;
+    if (data.temperatura === "") delete data.temperatura;
+    await api("/api/lecturas/manual", {method: "POST", body: data});
+    toast("Lectura guardada"); vistaSensor();
+  });
+}
+// Gráfica de línea simple (una serie, un eje) con cruceta y tooltip
+function grafica(el, datos, color, unidad, dominio) {
+  const W = Math.max(el.clientWidth, 260), H = 200, m = {l: 34, r: 10, t: 10, b: 24};
+  const xs = datos.map(d => new Date(d[0]).getTime()), ys = datos.map(d => d[1]);
+  let [y0, y1] = dominio || [Math.floor(Math.min(...ys) - 2), Math.ceil(Math.max(...ys) + 2)];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs) === x0 ? x0 + 864e5 : Math.max(...xs);
+  const X = t => m.l + (t - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const ticks = 4, grid = [];
+  for (let i = 0; i <= ticks; i++) {
+    const v = y0 + (y1 - y0) * i / ticks;
+    grid.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/>
+      <text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`);
+  }
+  const xl = [x0, (x0 + x1) / 2, x1].map((t, i) => `<text x="${X(t)}" y="${H - 6}" text-anchor="${["start","middle","end"][i]}">${new Date(t).toLocaleDateString("es-ES", {day: "numeric", month: "short"})}</text>`);
+  const path = datos.map((d, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica">
+    ${grid.join("")}${xl.join("")}
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    ${datos.length < 40 ? datos.map((d, i) => `<circle cx="${X(xs[i])}" cy="${Y(ys[i])}" r="3" fill="${color}" stroke="var(--card)" stroke-width="2"/>`).join("") : ""}
+    <line class="cruz" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink-2)" stroke-dasharray="3 3" style="display:none"/>
+    <circle class="pto" r="5" fill="${color}" stroke="var(--card)" stroke-width="2" style="display:none"/>
+    <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>
+  </svg><div class="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cruz = svg.querySelector(".cruz"), pto = svg.querySelector(".pto");
+  svg.onpointermove = ev => {
+    const r = svg.getBoundingClientRect();
+    const px = (ev.clientX - r.left) / r.width * W;
+    let best = 0;
+    xs.forEach((t, i) => { if (Math.abs(X(t) - px) < Math.abs(X(xs[best]) - px)) best = i; });
+    const cx = X(xs[best]), cy = Y(ys[best]);
+    cruz.setAttribute("x1", cx); cruz.setAttribute("x2", cx); cruz.style.display = "";
+    pto.setAttribute("cx", cx); pto.setAttribute("cy", cy); pto.style.display = "";
+    tip.style.display = "block";
+    tip.innerHTML = `<b>${ys[best]}${unidad}</b> · ${esc(datos[best][0].replace("T", " ").slice(0, 16))}`;
+    const left = cx / W * r.width;
+    tip.style.left = Math.min(Math.max(left - tip.offsetWidth / 2, 0), r.width - tip.offsetWidth) + "px";
+    tip.style.top = (cy / H * r.height - 38) + "px";
+  };
+  svg.onpointerleave = () => { tip.style.display = "none"; cruz.style.display = "none"; pto.style.display = "none"; };
+}
+
+// ------------------------------------------------------------ BANCALES
+async function vistaBancales() {
+  const [bancales, sensores, riegos] = await Promise.all([api("/api/bancales"), api("/api/sensores"), api("/api/riegos")]);
+  $("#vista").innerHTML = `
+    <div class="row"><h2 style="margin:0">Bancales y zonas</h2><span class="spacer"></span>
+      <button class="btn" onclick="editarBancal()">+ Nuevo bancal</button></div>
+    <p class="muted">Cada bancal puede tener asignado un sensor (el <code>sensor_id</code> que envía la ESP32).
+      Sensores que han enviado datos: ${sensores.map(s => `<code>${esc(s.sensor_id)}</code>`).join(", ") || "ninguno todavía"}.</p>
+    <div class="grid">${bancales.map(b => `<div class="card">
+      <h3>${esc(b.nombre)}</h3>
+      <div class="muted">${b.superficie_m2} m² · sensor: ${b.sensor_id ? `<code>${esc(b.sensor_id)}</code>` : "ninguno"}</div>
+      ${b.notas ? `<p>${esc(b.notas)}</p>` : ""}
+      <div class="row" style="margin-top:8px"><button class="btn sec peq" onclick='editarBancal(${JSON.stringify(b).replace(/'/g, "&#39;")})'>Editar</button>
+      <button class="btn sec peq" onclick="registrarRiego(${b.id})">Registrar riego</button></div>
+    </div>`).join("") || `<div class="card muted">Crea tu primer bancal.</div>`}</div>
+    <h2>Últimos riegos</h2>
+    <div class="card tabla-scroll"><table><thead><tr><th>Fecha</th><th>Bancal</th><th class="num">Litros</th><th>Notas</th><th></th></tr></thead><tbody>
+      ${riegos.map(r => `<tr><td>${fmt(r.fecha)}</td><td>${esc(r.bancal)}</td><td class="num">${r.litros ?? "—"}</td><td>${esc(r.notas || "")}</td>
+        <td><button class="link" onclick="borrarRiego(${r.id})">borrar</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">Sin riegos registrados.</td></tr>`}
+    </tbody></table></div>
+    <p class="muted" style="margin-top:24px"><button class="link" onclick="ir('ajustes')">Ajustes de conexión con la hoja</button></p>`;
+}
+function editarBancal(b = {}) {
+  abrirDialogo(`<h3>${b.id ? "Editar" : "Nuevo"} bancal</h3><form class="f">
+    <label>Nombre<input name="nombre" value="${esc(b.nombre || "")}" required></label>
+    <label>Superficie (m²)<input type="number" step="0.1" min="0.1" name="superficie_m2" value="${b.superficie_m2 ?? 1}"></label>
+    <label>Sensor ID<input name="sensor_id" value="${esc(b.sensor_id || "")}" placeholder="huerto1"></label>
+    <label class="full">Notas<textarea name="notas">${esc(b.notas || "")}</textarea></label>
+    <div class="row full"><button class="btn">Guardar</button><button type="button" class="btn sec" data-cerrar>Cancelar</button>
+      ${b.id ? `<span class="spacer"></span><button type="button" class="btn sec" id="bBorrarBancal">Borrar</button>` : ""}</div>
+  </form>`, async data => {
+    await api(b.id ? `/api/bancales/${b.id}` : "/api/bancales", {method: b.id ? "PUT" : "POST", body: data});
+    vistaBancales();
+  });
+  $("#bBorrarBancal")?.addEventListener("click", async () => {
+    if (!confirm("¿Borrar el bancal? Las plantaciones quedarán sin bancal.")) return;
+    await api(`/api/bancales/${b.id}`, {method: "DELETE"}); $("#dlg").close(); vistaBancales();
+  });
+}
+async function borrarRiego(id) { await api(`/api/riegos/${id}`, {method: "DELETE"}); vistaBancales(); }
+
+// ------------------------------------------------------------ GUÍA
+function vistaGuia() {
+  const lista = Object.entries(CAT.cultivos).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre));
+  $("#vista").innerHTML = `<h2>Guía de cultivos</h2>
+    <input id="busca" placeholder="Buscar cultivo…" style="max-width:320px;margin-bottom:12px">
+    <div class="grid" id="guia">${lista.map(([k, c]) => `<div class="card" data-n="${esc(c.nombre.toLowerCase())}">
+      <h3>${esc(c.nombre)} <span class="muted">${esc(c.familia)}</span></h3>
+      <dl class="ficha">
+        <dt>Época</dt><dd>${esc(c.epoca)}</dd>
+        <dt>Cómo</dt><dd>${c.metodos.map(m => esc(CAT.metodos[m])).join(", ")}</dd>
+        <dt>Marco</dt><dd>${esc(c.marco)}</dd>
+        <dt>Humedad</dt><dd>mín. ${c.hum_min}% · ópt. ${c.hum_optima}% · ~${c.litros_m2} L/m²</dd>
+        <dt>Suelo mín.</dt><dd>${c.temp_germinacion} °C</dd>
+        <dt>Ciclo</dt><dd>${c.dias_cosecha} días desde siembra</dd>
+        <dt>Vecinos</dt><dd>${esc(c.asociaciones)}</dd>
+      </dl>
+      <p class="muted">${esc(c.consejos)}</p>
+    </div>`).join("")}</div>`;
+  $("#busca").oninput = e => {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll("#guia .card").forEach(c => c.style.display = c.dataset.n.includes(q) ? "" : "none");
+  };
+}
+
+// ------------------------------------------------------------ AJUSTES (conexión con la hoja)
+function vistaAjustes() {
+  const c = Datos.config;
+  $("#vista").innerHTML = `
+    <h2>Conexión con tu hoja de Google</h2>
+    <div class="card">
+      ${c?.demo ? `<p>Estás en <b>modo ejemplo</b>: los datos son inventados y sólo existen en este móvil.</p>`
+        : c ? `<p>Conectada ✔ ${Datos.ultimaSync ? `· última sincronización ${new Date(Datos.ultimaSync).toLocaleString("es-ES")}` : ""}
+               ${Datos.pendientes.length ? `<br><b>${Datos.pendientes.length} cambios pendientes de enviar.</b>` : ""}</p>`
+        : `<p>Pega el <b>enlace de conexión</b>. Lo encontrarás en tu hoja de Google, menú <b>🌱 Huerto → Ver claves</b>
+             (desde el ordenador; el menú no aparece en la app de Sheets del móvil).</p>`}
+      <form class="f" id="fConexion">
+        <label class="full">Enlace de conexión
+          <input name="enlace" placeholder="https://script.google.com/macros/s/…/exec?clave=…" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+        <div class="row full"><button class="btn">${c && !c.demo ? "Cambiar conexión" : "Conectar"}</button>
+          ${c && !c.demo ? `<button type="button" class="btn sec" onclick="sincronizar().then(()=>{toast('Sincronizado');vistaAjustes()})">Sincronizar ahora</button>` : ""}</div>
+      </form>
+    </div>
+    ${!c || c.demo ? `<h2>¿Sólo quieres verla funcionar?</h2>
+      <div class="card"><p class="muted">Carga datos inventados (dos bancales, varios cultivos y un mes de lecturas).
+        Podrás conectar tu hoja más tarde; al hacerlo se borran los datos de ejemplo.</p>
+        <button class="btn sec" onclick="usarDemo()">${c?.demo ? "Reiniciar datos de ejemplo" : "Probar con datos de ejemplo"}</button></div>` : ""}
+    ${c && !c.demo ? `<p class="muted" style="margin-top:24px"><button class="link" onclick="desconectar()">Desconectar este móvil</button>
+      (los datos siguen en tu hoja)</p>` : ""}`;
+  $("#fConexion").onsubmit = async e => {
+    e.preventDefault();
+    const enlace = new FormData(e.target).get("enlace").trim();
+    let url, clave;
+    try {
+      const u = new URL(enlace);
+      clave = u.searchParams.get("clave");
+      url = u.origin + u.pathname;
+    } catch (err) {}
+    if (!url || !clave || !/^(https:\/\/script\.google(usercontent)?\.com|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)\//.test(url)) {
+      toast("Ese enlace no parece el del menú 🌱 Huerto → Ver claves"); return;
+    }
+    const btn = e.target.querySelector("button"); btn.disabled = true; btn.textContent = "Comprobando…";
+    try {
+      await Datos.probar(url, clave);
+    } catch (err) {
+      toast(err.message === "Clave incorrecta" ? "La clave no es correcta" : "No se pudo conectar: " + err.message);
+      btn.disabled = false; btn.textContent = "Conectar"; return;
+    }
+    const veniaDeDemo = Datos.config?.demo;
+    Datos.guardarConfig(url, clave);
+    if (veniaDeDemo) { Datos.estado = Datos.vacio(); Datos.pendientes = []; Datos.persistir(); }
+    await sincronizar();
+    toast("Hoja conectada ✔"); ir("hoy");
+  };
+}
+function usarDemo() {
+  cargarDemo(Datos);
+  estadoSync(); toast("Datos de ejemplo cargados"); ir("hoy");
+}
+function desconectar() {
+  if (Datos.pendientes.length && !confirm("Hay cambios sin enviar a la hoja y se perderán. ¿Desconectar igualmente?")) return;
+  if (!Datos.pendientes.length && !confirm("¿Desconectar este móvil de la hoja?")) return;
+  Datos.desconectar(); estadoSync(); ir("ajustes");
+}
+VISTAS.ajustes = vistaAjustes;
+
+// ------------------------------------------------------------ inicio
+(async () => {
+  $("#hoy").textContent = new Date().toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"});
+  CAT = await api("/api/cultivos");
+  if (!Datos.configurado()) { estadoSync(); ir("ajustes"); return; }
+  let v = "hoy";
+  try { v = localStorage.getItem("huerto_vista") || "hoy"; } catch (e) {}
+  if (!VISTAS[v] || v === "ajustes") v = "hoy";
+  estadoSync();
+  const pintado = !!Datos.estado;
+  if (pintado) ir(v);                // pinta al momento con la copia guardada en el móvil…
+  await sincronizar(true);           // …y la actualiza con lo que haya en la hoja
+  if (!$("#dlg").open && vistaActual !== "ajustes") pintado ? recargar() : ir(v);
+})();
+// Al volver a la app (desde otra app o al desbloquear) trae los datos nuevos de la hoja
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !CAT || !Datos.configurado()) return;
+  await sincronizar(true);
+  if (!$("#dlg").open && vistaActual !== "ajustes") recargar();
+});
+window.addEventListener("online", () => sincronizar(true));
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

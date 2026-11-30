@@ -1,0 +1,9 @@
+{
+  "name": "huerto",
+  "private": true,
+  "description": "Gestor del huerto: app web + hoja de Google + sensor ESP32",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "prueba": "node tests/servidor-prueba.js"
+  }
+}
