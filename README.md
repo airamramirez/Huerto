@@ -53,7 +53,7 @@ Una app para el iPhone que te dice cuándo y cuánto regar cada bancal. Usa las 
 El repositorio incluye un flujo de GitHub Actions (`.github/workflows/pages.yml`). Cada vez que subes un cambio a `main`, pasa las pruebas y publica la carpeta `web/`.
 
 1. En el repositorio ve a **Settings → Pages** y, en *Source*, elige **GitHub Actions**. Solo hay que hacerlo una vez.
-2. Tras cada cambio, en un par de minutos la app estará en `https://airamramirez.github.io/huerto/`.
+2. Tras cada cambio, en un par de minutos la app estará en `https://airamramirez.github.io/Huerto/`.
 
 Sirve cualquier alojamiento de webs estáticas con `https`, como Netlify o Cloudflare Pages. La app no contiene datos ni claves.
 
